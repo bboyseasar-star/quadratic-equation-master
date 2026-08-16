@@ -1,0 +1,6 @@
+# 公開対象は git add で明示した配布ファイルだけに限定する。
+SPEC.md
+START_PROMPT.md
+.DS_Store
+.claude/
+node_modules/
