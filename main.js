@@ -12,6 +12,76 @@
   function saveCourse(patch) { store.set(KEYS.course, JSON.stringify({ ...data(), ...patch, schemaVersion: 2, rngVersion: Q.RNG_VERSION })); }
   function typeset() { return window.MathJax && MathJax.typesetPromise ? MathJax.typesetPromise([app]).catch(() => {}) : Promise.resolve(); }
   function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+  let handwriting;
+  function setupHandwriting() {
+    const canvas = document.createElement('canvas');
+    canvas.id = 'handwriting-canvas';
+    canvas.className = 'handwriting-canvas hidden';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.append(canvas);
+    const ink = { canvas, ctx: canvas.getContext('2d'), mode: 'pen', pointerId: null, drawing: false, hasMarks: false, visible: false, active: false };
+    const protectedTarget = target => Boolean(target.closest('button, math-field, input, textarea, select, a, [role="button"], label'));
+    const configure = () => { ink.ctx.lineCap = 'round'; ink.ctx.lineJoin = 'round'; ink.ctx.lineWidth = ink.mode === 'eraser' ? 23 : 3; ink.ctx.globalCompositeOperation = ink.mode === 'eraser' ? 'destination-out' : 'source-over'; };
+    const resize = () => {
+      if (!ink.visible) return;
+      const old = document.createElement('canvas'), oldWidth = canvas.width, oldHeight = canvas.height;
+      if (oldWidth && oldHeight) { old.width = oldWidth; old.height = oldHeight; old.getContext('2d').drawImage(canvas, 0, 0); }
+      const ratio = Math.max(1, window.devicePixelRatio || 1);
+      canvas.width = Math.ceil(window.innerWidth * ratio); canvas.height = Math.ceil(window.innerHeight * ratio);
+      canvas.style.width = `${window.innerWidth}px`; canvas.style.height = `${window.innerHeight}px`;
+      ink.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ink.ctx.globalCompositeOperation = 'source-over';
+      if (oldWidth && oldHeight) ink.ctx.drawImage(old, 0, 0, oldWidth, oldHeight, 0, 0, canvas.width, canvas.height);
+      ink.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      configure();
+    };
+    const endStroke = () => { ink.drawing = false; ink.pointerId = null; ink.ctx.beginPath(); };
+    const draw = (event, dot = false) => {
+      configure();
+      const x = event.clientX, y = event.clientY;
+      if (dot) { ink.ctx.beginPath(); ink.ctx.arc(x, y, ink.mode === 'eraser' ? 11.5 : 1.5, 0, Math.PI * 2); ink.ctx.fill(); }
+      else { ink.ctx.lineTo(x, y); ink.ctx.stroke(); }
+      ink.ctx.beginPath(); ink.ctx.moveTo(x, y); ink.hasMarks = true; updateHandwritingControls();
+    };
+    document.addEventListener('pointerdown', event => {
+      if (!ink.visible || !ink.active || event.button > 0 || protectedTarget(event.target)) return;
+      ink.drawing = true; ink.pointerId = event.pointerId; draw(event, true);
+      if (event.cancelable) event.preventDefault();
+    }, { capture: true, passive: false });
+    document.addEventListener('pointermove', event => {
+      if (!ink.drawing || event.pointerId !== ink.pointerId) return;
+      if (protectedTarget(event.target)) { endStroke(); return; }
+      draw(event);
+      if (event.cancelable) event.preventDefault();
+    }, { capture: true, passive: false });
+    document.addEventListener('pointerup', event => { if (event.pointerId === ink.pointerId) endStroke(); }, true);
+    document.addEventListener('pointercancel', event => { if (event.pointerId === ink.pointerId) endStroke(); }, true);
+    window.addEventListener('resize', resize);
+    handwriting = {
+      setVisible(visible) { ink.visible = visible; canvas.classList.toggle('hidden', !visible); if (visible) resize(); else { ink.active = false; this.clear(); } },
+      toggle(mode) { ink.active = !(ink.active && ink.mode === mode); ink.mode = mode; configure(); updateHandwritingControls(); },
+      deactivate() { ink.active = false; updateHandwritingControls(); },
+      clear() { ink.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight); ink.hasMarks = false; endStroke(); updateHandwritingControls(); },
+      get mode() { return ink.mode; }, get active() { return ink.active; }, get hasMarks() { return ink.hasMarks; }
+    };
+  }
+  function updateHandwritingControls() {
+    if (!handwriting) return;
+    const pen = document.getElementById('handwriting-pen'), eraser = document.getElementById('handwriting-eraser'), clear = document.getElementById('handwriting-clear');
+    if (!pen || !eraser || !clear) return;
+    pen.setAttribute('aria-pressed', String(handwriting.active && handwriting.mode === 'pen'));
+    eraser.setAttribute('aria-pressed', String(handwriting.active && handwriting.mode === 'eraser'));
+    clear.disabled = !handwriting.hasMarks;
+  }
+  function bindHandwritingControls() {
+    handwriting.setVisible(true);
+    handwriting.clear();
+    handwriting.deactivate();
+    document.getElementById('handwriting-pen').onclick = () => handwriting.toggle('pen');
+    document.getElementById('handwriting-eraser').onclick = () => handwriting.toggle('eraser');
+    document.getElementById('handwriting-clear').onclick = () => handwriting.clear();
+    updateHandwritingControls();
+  }
   function renderHome() { state.screen = 'HOME'; const list = history(); app.innerHTML = `<section class="home"><div class="home-start"><div><h1><span class="emoji-icon">👹</span> 高校入試対策シリーズ<br>～大問2・二次方程式～</h1><button class="primary" id="start">▶ スタート！</button><a class="legal-link" href="legal.html">このアプリについて</a></div></div><aside class="history-card"><h2>学習の履歴</h2><div class="history-list">${list.length ? list.map(x => `<div class="history-item"><time>${esc(x.when)}</time><strong>${x.status === 'clear' ? 'クリア' : x.status === 'interrupted' ? '中断' : '挑戦中'}　${x.score} / ${TOTAL_QUESTIONS}</strong></div>`).join('') : '<p class="empty">まだ記録はありません。</p>'}</div><div class="history-actions"><button class="danger" id="erase">この端末の記録を消す</button></div></aside></section>`; document.getElementById('start').onclick = startNormal; document.getElementById('erase').onclick = () => { if (confirm('このアプリの記録だけを消します。よろしいですか？')) { store.remove(KEYS.course); store.remove(KEYS.history); renderHome(); } }; }
   function startNormal() { const seed = (Date.now() >>> 0); state = { screen: 'QUESTION', sessionMode: 'normal', questions: Q.buildSession(seed), index: 0, answers: [], round: 0 }; renderQuestion(); }
   function mathText(latex) { return `\\(${latex}\\)`; }
@@ -36,6 +106,8 @@
     state.screen = 'QUESTION';
     const p = state.questions[state.index], n = state.index + 1, denom = state.questions.length, hasTwoAnswers = p.answerSpec.canonicalValue.length === 2, needsComma = p.subskillTag === 'eq3.factor' || p.subskillTag === 'eq3.transfer', acceptsPlusMinus = p.subskillTag === 'eq3.sqrt' || p.subskillTag.startsWith('eq3.formula');
     app.innerHTML = `<section class="screen play"><header class="topbar"><button class="secondary" id="quit">中断</button><h2>${state.sessionMode === 'review' ? 'まちがいだけ復習' : '二次方程式'}</h2><strong>Q ${n} / ${denom}</strong></header><div class="progress"><span style="width:${(n - 1) / denom * 100}%"></span></div><div class="work-layout"><article class="problem-card"><p class="question">${esc(p.promptParts[0].value)}</p><p class="math">${mathText(p.promptParts[1].value)}</p><label for="answer-field">解を入力</label><div class="answer-line"><span class="answer-prefix" aria-hidden="true">${mathText('x=')}</span><div class="input-wrap answer-input-wrap"><math-field id="answer-field" data-answer-field virtual-keyboard-mode="off" inputmode="latin" aria-label="解を入力してください"></math-field></div><div class="tools input-tools"><button class="secondary" id="insert-pm" type="button">±</button><button class="secondary" id="insert-comma" type="button">,</button><button class="secondary" id="insert-root" type="button">√</button><button class="secondary" id="insert-fraction" type="button">分数</button></div></div><p class="helper">${hasTwoAnswers ? (acceptsPlusMinus ? '※ 符号が違う2つの解は、±でまとめても、,（カンマ）で分けても入力できるよ。' : needsComma ? '※ 解を2つに分けて書くときは、,（カンマ）を使って入力してね。' : '※ 解だけを入力してね。') : '※ 解だけを入力してね。'}</p><div class="tools"><button class="primary" id="submit" disabled>決定</button></div><div id="message"></div></article><aside class="support-card"><h2>ヒント・解説</h2><button class="secondary hint-button" id="hint">ヒント1を見る</button><div class="support-content" id="support-content"><p>式の形を見ながら、ヒントを順に使おう。</p></div></aside></div></section>`;
+    document.querySelector('.helper').insertAdjacentHTML('afterend', '<div class="handwriting-tools" role="group" aria-label="手書きメモ"><button class="secondary" id="handwriting-pen" type="button" aria-pressed="false">ペン</button><button class="secondary" id="handwriting-eraser" type="button" aria-pressed="false">消しゴム</button><button class="secondary" id="handwriting-clear" type="button" disabled>全消去</button></div>');
+    bindHandwritingControls();
     document.getElementById('quit').onclick = quit;
     document.getElementById('hint').onclick = showHint;
     document.getElementById('submit').onclick = submit;
@@ -67,5 +139,9 @@
     document.getElementById('next').onclick = next;
     typeset().then(() => support.scrollTo({ top: support.scrollHeight, behavior: 'smooth' }));
   }
+  setupHandwriting();
+  const renderHomeBase = renderHome, renderResultBase = renderResult;
+  renderHome = function () { handwriting.setVisible(false); return renderHomeBase(); };
+  renderResult = function (score) { handwriting.setVisible(false); return renderResultBase(score); };
   renderHome();
 }());
