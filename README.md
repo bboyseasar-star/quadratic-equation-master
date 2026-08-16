@@ -8,10 +8,14 @@
 
 静的ファイルとして配信してください。必要な外部依存、通信先、保存内容は [DEPENDENCIES.md](DEPENDENCIES.md) と [NOTICE.md](NOTICE.md) を参照してください。
 
+## 公開状況
+
+2026-08-16にGitHub Pagesへ公開しました。公開前の採点QAとリーガル確認は完了しています。確認記録は [ANSWER_QA.md](ANSWER_QA.md) と [LEGAL_REVIEW.md](LEGAL_REVIEW.md) を参照してください。
+
 ## 保存とプライバシー
 
 端末内のlocalStorageへ、このコースの通常履歴（最大20件）、最高得点、直前セットの復習情報だけを保存します。氏名などの個人情報は扱わず、学習履歴を外部サーバーへ送信しません。
 
 ## 権利
 
-独自プログラムの正式な条件は [LICENSE](LICENSE) を参照してください。公開前の専門リーガル確認は未完了です（[LEGAL_REVIEW.md](LEGAL_REVIEW.md)）。
+独自プログラムの正式な条件は [LICENSE](LICENSE) を参照してください。専門リーガル確認は完了しています（[LEGAL_REVIEW.md](LEGAL_REVIEW.md)）。
