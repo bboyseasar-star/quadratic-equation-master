@@ -12,3 +12,17 @@ math-field::part(menu-toggle),math-field::part(virtual-keyboard-toggle){display:
 .answer-prefix{font-family:var(--font);font-style:normal}.answer-input-wrap{padding:0;overflow:hidden}.answer-input-wrap math-field{min-height:52px;padding:8px 10px}.answer-input-wrap .input-tools{margin:0;padding:7px;border-top:1px solid var(--line);background:#f8fafc}.answer-input-wrap .input-tools .secondary{min-height:36px;padding:6px 14px}
 .answer-line .input-tools{margin:0;flex-wrap:nowrap;gap:6px}.answer-line .input-tools .secondary{min-width:44px;min-height:44px;padding:8px 10px}.answer-line .input-tools #insert-fraction{min-width:54px}
 .handwriting-canvas{position:fixed;inset:0;z-index:40;pointer-events:none;touch-action:none}.handwriting-tools{position:fixed;right:24px;bottom:24px;z-index:60;display:flex;gap:8px;padding:10px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.96);box-shadow:0 8px 24px rgba(24,33,43,.12)}.handwriting-tools .secondary{min-width:94px;min-height:52px;padding:9px 16px}.handwriting-tools button[aria-pressed="true"]{background:var(--primary);color:#fff}.play button,.play math-field,.play .answer-line,.play label{position:relative;z-index:50}@media(max-width:760px){.handwriting-tools{right:12px;bottom:12px;gap:6px;padding:7px}.handwriting-tools .secondary{min-width:0;min-height:46px;padding:8px 12px}}
+
+.feedback.is-partial{background:#f4f7ff!important;border-color:#a9bde6!important}.feedback.is-partial .answer-reaction{background:#4a6fb5;color:#fff}.feedback.is-unfinished{background:#fffbea!important;border-color:#e8cf7a!important}.feedback.is-unfinished .answer-reaction{background:#b98a00;color:#fff}.feedback.is-notation{background:#f6f2ff!important;border-color:#c6b4ea!important}.feedback.is-notation .answer-reaction{background:#6d4fb3;color:#fff}.feedback.is-pending{background:#f7f9fc!important}.feedback.is-pending .answer-reaction{background:#dbe5ef;color:var(--ink)}.judge-message{font-weight:700}.raw-answer{font-family:monospace;overflow-wrap:anywhere}
+
+/* 仮想キーボードが出ている間（<html class="vk-open">。main.js の followVirtualKeyboard が付ける）：高さ固定をゆるめてスクロールできるようにする */
+html.vk-open,html.vk-open body{height:auto;min-height:100%;overflow:auto}html.vk-open body{padding-bottom:var(--vk-height,0px)}html.vk-open .screen,html.vk-open .play,html.vk-open .work-layout,html.vk-open .problem-card{height:auto;min-height:0;overflow:visible}
+/* 低い画面（1366×768 の Chromebook など）：判定文が2〜3行でも「次へ」がカードの中に見えるよう、縦の余白を詰める */
+@media (max-height:820px){.play{gap:10px;padding-top:12px;padding-bottom:12px}.play .problem-card{padding:16px 22px}.play .question{margin:6px 0}.play .tools{margin-top:10px}.play #message{margin-top:10px}.play #message .feedback{padding:10px 14px}.play #message #next{margin-top:8px}}
+/* せまい画面：入力欄が細くならないよう、ボタンを次の行へ回す */
+@media (max-width:760px){.answer-line{flex-wrap:wrap}.answer-line .input-wrap{flex:1 1 0;min-width:0}.answer-line .input-tools{width:100%;flex-wrap:wrap}}
+
+/* どの幅でも入力欄が十分広いよう、入力ボタンは入りきらなければ次の行へ回す（768〜950px で欄が潰れていた） */
+.answer-line{flex-wrap:wrap}.answer-line .answer-input-wrap{flex:1 1 200px;min-width:200px}.answer-line .input-tools{flex-wrap:wrap}
+/* 解説の最後の行が右下の手書きツールバーに隠れないよう、その高さ分の余白を下に取る */
+.support-content{padding-bottom:84px}

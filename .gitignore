@@ -4,3 +4,6 @@ START_PROMPT.md
 .DS_Store
 .claude/
 node_modules/
+# 公開しない社内記録
+ANSWER_QA.md
+LEGAL_REVIEW.md

@@ -14,4 +14,4 @@
 
 ## 権利
 
-独自プログラムの正式な条件は [LICENSE](LICENSE) を参照してください。公開前の専門リーガル確認は未完了です（[LEGAL_REVIEW.md](LEGAL_REVIEW.md)）。
+独自プログラムの正式な条件は [LICENSE](LICENSE) を参照してください。第三者コンポーネントと外部通信は [NOTICE.md](NOTICE.md) に記載しています。
